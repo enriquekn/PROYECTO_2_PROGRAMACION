@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+
 /**
  * Representa una venta de la cafetería.
  *
@@ -13,30 +15,22 @@ public class Ticket {
     private final int numeroTicket;
     private Cliente cliente;
     private Camarero camarero;
-    private Producto[] productos;
-    private int[] cantidades;
-    private int contadorProductos;
+    private ArrayList<Producto> productos;
+    private ArrayList<Integer> cantidades;
 
     /**
      * Crea un ticket con una capacidad máxima de productos.
      *
      * @param cliente cliente asociado al ticket
      * @param camarero camarero que atiende la venta
-     * @param capacidadMaxima tamaño del array de productos
      */
-    public Ticket(Cliente cliente, Camarero camarero, int capacidadMaxima) {
+    public Ticket(Cliente cliente, Camarero camarero) {
         this.numeroTicket = siguienteNumero++;
         this.cliente = cliente;
         this.camarero = camarero;
 
-        // Validación mediante condicional: la capacidad mínima será 1.
-        if (capacidadMaxima <= 0) {
-            capacidadMaxima = 1;
-        }
-
-        this.productos = new Producto[capacidadMaxima];
-        this.cantidades = new int[capacidadMaxima];
-        this.contadorProductos = 0;
+        this.cantidades = new ArrayList<>();
+        this.productos = new ArrayList<>();
     }
 
     public int getNumeroTicket() {
@@ -59,12 +53,8 @@ public class Ticket {
         this.camarero = camarero;
     }
 
-    public Producto[] getProductos() {
+    public ArrayList<Producto> getProductos() {
         return productos;
-    }
-
-    public int getContadorProductos() {
-        return contadorProductos;
     }
 
     /**
@@ -73,18 +63,45 @@ public class Ticket {
      * @return true si se añade correctamente; false en caso contrario
      */
     public boolean agregarProducto(Producto producto, int cantidad) {
+        if (producto == null || cantidad <= 0) {
+            return false;
+        }
+
+        productos.add(producto);
+        cantidades.add(cantidad);
+        return true;
+    }
+
+    /**
+     * Elimina un producto al array si quedan productos disponibles.
+     *
+     * @return true si se elimina correctamente; false en caso contrario
+     */
+    public boolean eliminarProducto(Producto producto, int cantidad) {
         if (producto == null || cantidad == 0) {
             return false;
         }
 
-        if (contadorProductos >= productos.length) {
-            System.out.println("No se pueden añadir más productos al ticket.");
+        // Buscamos en que posición de la lista está el producto
+        int indice = productos.indexOf(producto);
+
+        if (indice == -1) {
+            System.out.println("El producto no está en el ticket.");
             return false;
         }
 
-        productos[contadorProductos] = producto;
-        cantidades[contadorProductos] = cantidad;
-        contadorProductos++;
+        // Miramos cuantas unidades hay de ese producto
+        int cantidadActual = cantidades.get(indice);
+
+        if (cantidad >= cantidadActual) {
+            // Si pides quitar igual o más de las que hay, borramos la línea entera
+            productos.remove(indice);
+            cantidades.remove(indice);
+        } else {
+            // Si pides quitar menos (ej. tenías 5 y quitas 2), solo restamos unidades
+            cantidades.set(indice, cantidadActual - cantidad);
+        }
+
         return true;
     }
 
@@ -95,8 +112,8 @@ public class Ticket {
     public double calcularTotal() {
         double total = 0;
 
-        for (int i = 0; i < contadorProductos; i++) {
-            total += (productos[i].getPrecio() * (1+(productos[i].getIVA()/100)))* cantidades[i];
+        for (int i = 0; i < productos.size(); i++) {
+            total += (productos.get(i).getPrecio() * (1+(productos.get(i).getIVA()/100)))* cantidades.get(i);
         }
 
         return total;
@@ -134,19 +151,19 @@ public class Ticket {
 
         texto.append("Productos:\n");
 
-        if (contadorProductos == 0) {
+        if (productos.size() == 0) {
             texto.append("No hay productos en el ticket.\n");
         } else {
-            for (int i = 0; i < contadorProductos; i++) {
-                double ivaLinea= (productos[i].getIVA()/100) * productos[i].getPrecio() * cantidades[i];
-                double totalLinea= (productos[i].getPrecio() * cantidades[i]) + ivaLinea;
+            for (int i = 0; i < productos.size(); i++) {
+                double ivaLinea= (productos.get(i).getIVA()/100) * productos.get(i).getPrecio() * cantidades.get(i);
+                double totalLinea= (productos.get(i).getPrecio() * cantidades.get(i)) + ivaLinea;
                 texto.append(i + 1)
                         .append(". ")
-                        .append(productos[i].mostrarInformacion())
+                        .append(productos.get(i).mostrarInformacion())
                         .append(" * ")
-                        .append(cantidades[i])
+                        .append(cantidades.get(i))
                         .append(",  ")
-                        .append(productos[i].getIVA())
+                        .append(productos.get(i).getIVA())
                         .append("% ")
                         .append(", " )
                         .append(ivaLinea)
@@ -167,5 +184,13 @@ public class Ticket {
      */
     public void mostrarTicket() {
         System.out.print(generarTextoTicket());
+    }
+
+    public int getContadorProductos() {
+        return productos.size();
+    }
+
+    public ArrayList<Integer> getCantidades() {
+        return cantidades;
     }
 }

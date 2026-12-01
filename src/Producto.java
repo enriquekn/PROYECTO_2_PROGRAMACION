@@ -1,3 +1,6 @@
+import java.util.ArrayList;
+import java.util.HashMap;
+
 /**
  * Clase base que representa un producto de la cafetería.
  *
@@ -12,7 +15,6 @@ public class Producto implements Descontable {
     private String categoria;
     private double IVA;
 
-
     /**
      * Constructor completo de Producto.
      */
@@ -23,8 +25,6 @@ public class Producto implements Descontable {
         setIVA(IVA);
 
     }
-
-
 
     public String getNombre() {
         return nombre;
@@ -58,10 +58,9 @@ public class Producto implements Descontable {
      */
     public void setPrecio(double precio) {
         if (precio < 0) {
-            this.precio = 0;
-        } else {
-            this.precio = precio;
+            throw new IllegalArgumentException("El precio no puede ser negativo: " + precio + " €");
         }
+        this.precio = precio;
     }
 
     public String getCategoria() {

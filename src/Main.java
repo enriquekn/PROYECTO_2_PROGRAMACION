@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Scanner;
 
 /**
@@ -10,25 +12,54 @@ public class Main {
 
         Scanner teclado = new Scanner(System.in);
 
+        GestorProductos catalogo = new GestorProductos();
+        GestorColaPedidos colaPedidos = new GestorColaPedidos();
+
+        catalogo.crearCategoria("Bebidas");
+        catalogo.crearCategoria("Comidas");
+        catalogo.crearCategoria("Postres");
+
         // El camarero será el mismo durante esta ejecución del programa.
         Camarero camarero = new Camarero("Carlos", "C01");
 
-        Producto[] catalogo = {
-                new Bebida("Café", 1.80, "Bebida", 10, "mediano"),
-                new Comida("Bocadillo", 3.50, "Comida", 10, true),
-                new Bebida("Zumo", 2.20, "Bebida", 10,"grande"),
-                new Producto("Galleta", 1.00, "Dulce", 10),
-                new Comida("Croissant", 1.70, "Comida", 10,false)
-        };
+        // Creamos los productos en variables para poder usarlos tanto en el catálogo como en los tickets
+        Producto cafe = new Bebida("Café", 1.80, "Bebidas", 10, "mediano");
+        Producto bocadillo = new Comida("Bocadillo", 3.50, "Comidas", 10, true);
+        Producto zumo = new Bebida("Zumo", 2.20, "Bebidas", 10, "grande");
+        Producto galleta = new Producto("Galleta", 1.00, "Postres", 10);
+        Producto croissant = new Comida("Croissant", 1.70, "Comidas", 10, false);
 
-        System.out.println(catalogo[1].mostrarInformacion());
+        try {
+            Producto productoInvalido = new Producto("Tarta", -2.50, "Postres", 10);
+            catalogo.agregarProducto(productoInvalido);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error al crear el producto: " + e.getMessage());
+        }
+
+        catalogo.agregarProducto(cafe);
+        catalogo.agregarProducto(bocadillo);
+        catalogo.agregarProducto(zumo);
+        catalogo.agregarProducto(galleta);
+        catalogo.agregarProducto(croissant);
+
+        Ticket t1 = new Ticket(new Cliente("Ana", "600111222"), camarero);
+        t1.agregarProducto(cafe, 2);
+        colaPedidos.agregarTicket(t1);
+
+        Ticket t2 = new Ticket(new Cliente("Luis", "600333444"), camarero);
+        t2.agregarProducto(bocadillo, 1);
+        colaPedidos.agregarTicket(t2);
+
+        Ticket t3 = new Ticket(new Cliente("Marta", "600555666"), camarero);
+        t3.agregarProducto(zumo, 1);
+        colaPedidos.agregarTicket(t3);
 
         // Esta clase se encarga del archivo donde guardamos el historial.
         GestorTickets gestorTickets = new GestorTickets();
 
         System.out.println("=== NUEVO TICKET ===");
         Cliente cliente = crearCliente(teclado);
-        Ticket ticketActual = new Ticket(cliente, camarero, 10);
+        Ticket ticketActual = new Ticket(cliente, camarero);
 
         int opcion;
 
@@ -64,13 +95,14 @@ public class Main {
                      * Después se crea un nuevo cliente y un nuevo Ticket.
                      */
                     if (gestorTickets.guardarTicket(ticketActual)) {
+                        colaPedidos.agregarTicket(ticketActual);
                         System.out.println("Ticket nº "
                                 + ticketActual.getNumeroTicket()
                                 + " guardado correctamente.");
 
                         System.out.println("\n=== NUEVO TICKET ===");
                         cliente = crearCliente(teclado);
-                        ticketActual = new Ticket(cliente, camarero, 10);
+                        ticketActual = new Ticket(cliente, camarero);
 
                         System.out.println("Nuevo ticket nº "
                                 + ticketActual.getNumeroTicket()
@@ -83,6 +115,23 @@ public class Main {
                 case 7:
                     gestorTickets.mostrarTicketsGuardados();
                     break;
+
+                case 8:
+                    eliminarProducto(teclado, ticketActual);
+                    break;
+
+                case 9:
+                    crearCategoriaProducto(teclado, catalogo);
+                    break;
+
+                case 10:
+                    colaPedidos.atenderSiguienteTicket();
+                    break;
+
+                case 11:
+                    gestorTickets.exportarTicketJSON(ticketActual);
+                    break;
+
 
                 case 0:
                     if (ticketActual.getContadorProductos() > 0) {
@@ -119,6 +168,10 @@ public class Main {
         System.out.println("5. Consultar total actual");
         System.out.println("6. Finalizar y guardar ticket");
         System.out.println("7. Ver tickets guardados");
+        System.out.println("8. Eliminar producto del ticket actual");
+        System.out.println("9. Crear categoría productos");
+        System.out.println("10. Atender siguiente ticket en la cola");
+        System.out.println("11. Exportar ticket a JSON.");
         System.out.println("0. Salir");
         System.out.println("================================");
     }
@@ -148,31 +201,30 @@ public class Main {
     /**
      * Recorre el array del catálogo y muestra todos los productos.
      */
-    private static void mostrarCatalogo(Producto[] catalogo) {
-        System.out.println("\n--- PRODUCTOS DISPONIBLES ---");
-
-        for (int i = 0; i < catalogo.length; i++) {
-            System.out.println((i + 1) + ". " + catalogo[i].mostrarInformacion());
-        }
+    private static void mostrarCatalogo(GestorProductos catalogo) {
+        catalogo.mostrarCategorias();
     }
 
     /**
      * Permite elegir un producto del catálogo y añadirlo al ticket actual.
      */
     private static void agregarProductoAlTicket(Scanner teclado,
-                                                 Producto[] catalogo,
+                                                 GestorProductos catalogo,
                                                  Ticket ticket) {
-        mostrarCatalogo(catalogo);
+
+        ArrayList<Producto> listaProductos = catalogo.obtenerTodosLosProductos();
+
+        catalogo.mostrarProductosNumerados();
 
         int numeroProducto = leerEntero(teclado,
                 "Seleccione el número del producto que desea añadir: ");
 
-        if (numeroProducto < 1 || numeroProducto > catalogo.length) {
+        if (numeroProducto < 1 || numeroProducto > listaProductos.size()) {
             System.out.println("El producto seleccionado no existe.");
             return;
         }
 
-        Producto productoElegido = catalogo[numeroProducto - 1];
+        Producto productoElegido = listaProductos.get(numeroProducto - 1);
 
         int cantidad = leerEntero(teclado, "Introduce cantidad: ");
 
@@ -182,6 +234,62 @@ public class Main {
             System.out.println("Producto añadido correctamente: "
                     + productoElegido.getNombre());
         }
+    }
+
+    /**
+     * Permite elegir un producto del ticket y eliminarlo del ticket actual.
+     */
+    private static void eliminarProducto(Scanner teclado,
+                                         Ticket ticketActual) {
+        if (ticketActual.getProductos().isEmpty()) {
+            System.out.println("No hay productos en el ticket.");
+            return;
+        }
+
+        ticketActual.mostrarTicket();
+
+        int numeroProducto = leerEntero(teclado,
+                "Seleccione el número del producto que desea eliminar: ");
+
+        if (numeroProducto < 1 || numeroProducto > ticketActual.getProductos().size()) {
+            System.out.println("El producto seleccionado no existe.");
+            return;
+        }
+
+        Producto productoElegido = ticketActual.getProductos().get(numeroProducto - 1);
+
+        int cantidad = leerEntero(teclado, "Introduce cantidad: ");
+
+        if (cantidad <= 0) {
+            System.out.println("La cantidad debe ser mayor que 0.");
+            return;
+        }
+
+        boolean eliminado = ticketActual.eliminarProducto(productoElegido, cantidad);
+
+        if (eliminado) {
+            System.out.println("Producto eliminado correctamente: "
+                    + productoElegido.getNombre());
+        }
+    }
+
+    public static void crearCategoriaProducto(Scanner teclado, GestorProductos catalogo) {
+
+        String categoria;
+
+        do {
+            System.out.print("Introduce el nombre de la nueva categoría: ");
+            categoria = teclado.nextLine().trim();
+
+            if (categoria.isEmpty()) {
+                System.out.println("El nombre no puede estar vacío.");
+            }
+        } while (categoria.isEmpty());
+
+        catalogo.crearCategoria(categoria);
+        System.out.println("Categoría '" + categoria + "' creada correctamente.");
+        mostrarCatalogo(catalogo);
+
     }
 
     /**
@@ -198,10 +306,10 @@ public class Main {
 
         System.out.println("\n--- PRODUCTOS DEL TICKET ---");
 
-        Producto[] productos = ticket.getProductos();
+        ArrayList<Producto> productos = ticket.getProductos();
 
         for (int i = 0; i < ticket.getContadorProductos(); i++) {
-            System.out.println((i + 1) + ". " + productos[i].mostrarInformacion());
+            System.out.println((i + 1) + ". " + productos.get(i).mostrarInformacion());
         }
 
         int numeroProducto = leerEntero(teclado,
@@ -220,7 +328,7 @@ public class Main {
             return;
         }
 
-        Producto producto = productos[numeroProducto - 1];
+        Producto producto = productos.get(numeroProducto - 1);
         Descontable descontable = producto;
         double precioConDescuento = descontable.aplicarDescuento(porcentaje);
 

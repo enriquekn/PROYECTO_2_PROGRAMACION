@@ -1,0 +1,18 @@
+{
+  "cliente" : "Enrique",
+  "camarero" : "Carlos",
+  "Productos" : [ {
+    "Nombre" : "Café",
+    "Precio" : 1.8,
+    "Cantidad" : 1
+  }, {
+    "Nombre" : "Café",
+    "Precio" : 1.8,
+    "Cantidad" : 1
+  }, {
+    "Nombre" : "Galleta",
+    "Precio" : 1.0,
+    "Cantidad" : 1
+  } ],
+  "Total" : 5.06
+}
